@@ -39,3 +39,6 @@ Invoke this skill when:
 - Do not let an earlier agent proposal become a commitment just because it was copied into several documents.
 - Do not write ungrounded concrete values into load-bearing plans, specs, procedures, schedules, or recommendations.
 - Do not smooth over the cost of choosing the ideal path versus the incremental path.
+- Do not open a decision for the human without real room: if options do not genuinely differ in values, risk, cost, or outcome for him, settle it inside the team and state what was settled rather than escalating reflexively from a rule heading.
+- Do not anchor a recommendation on the human's tentative literal phrasing when he was reaching for an idea; sharpen the underlying intent instead.
+- In a project whose constitution declares a `Situation.md`, read it before weighing a decision touching dates, promises, or a party's wish, and follow [references/situation-file.md](references/situation-file.md) for how interactions, snapshots, and live implications relate.

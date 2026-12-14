@@ -73,3 +73,5 @@ hooks.PreCompact
 autoCompactWindow
 _provenance_auto_compact_window
 _provenance_heptabase
+_provenance_signed_in_browser
+hooks.PostToolUse

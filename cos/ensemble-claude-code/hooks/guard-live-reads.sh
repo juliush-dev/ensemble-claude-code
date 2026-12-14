@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Ensemble (ensemble-claude-code) - session-level PreToolUse guard on the live
-# tools: matcher mcp__playwright__.*|mcp__claude_ai_.*|mcp__heptabase.*|
-# mcp__plugin_heptabase_.* in settings.json.
+# tools: matcher mcp__playwright__.*|mcp__signed-in-browser.*|
+# mcp__claude_ai_.*|mcp__heptabase.*|mcp__plugin_heptabase_.* in settings.json.
 # ASCII-only, LF line endings (the subtree's *.sh eol=lf attribute).
 #
 # Reads flow for the Operator, and Heptabase reads for the Scout too; every
-# tool of the heptabase server flows for the Operator, writes included, on the
+# tool of the heptabase server flows for the Operator, writes included, and so
+# do clicking and typing on its signed-in-browser connection, both on the
 # human's word; everything else asks. A call passes silently only
 # when the tool is on the calling agent's own list below: the Operator
 # (top-level agent_type exactly "operator") has the browser and connector reads
-# by exact name and the heptabase server by pattern; the Scout (exactly
+# by exact name, the signed-in browser's reads, clicks and typing by exact
+# name, and the heptabase server by pattern; the Scout (exactly
 # "scout") has only the Heptabase reads of the heptabase-read server, the
 # read-only connection. A silent pass is not an approval: the call goes on to
 # the ordinary permission flow (in auto mode, the classifier), and this guard
@@ -19,18 +21,21 @@
 # any other agent, and input this guard cannot parse. Never a hard block: the
 # human may approve at the prompt.
 #
-# Fail-closed once it runs. Every path ends in the ask but three silent exits,
-# the Scout's list, the Operator's Heptabase pattern and the Operator's list,
-# and each is reached only after the input has scanned as one top-level JSON
-# object whose top-level tool_name and agent_type each appear exactly once, as
-# strings, with no raw control character in any top-level string, so a value
+# Fail-closed once it runs. Every path ends in the ask but four silent exits,
+# the Scout's list, the Operator's Heptabase pattern, its signed-in browser
+# list and its read list, and each is reached only after the input has scanned
+# as one top-level JSON object whose top-level tool_name and agent_type each
+# appear exactly once, as strings, with no raw control character in any
+# top-level string, so a value
 # cannot forge a line of the scanner's output, and match. The scanner holds the
 # top-level grammar; below it it tracks strings and brackets only and validates
 # nothing else, which is enough because nothing there is ever read. A guard that
 # does not run asks nothing. The exact-name ask rules on every known browser and
 # connector write in settings.json stay as a second layer, so such a write
 # still asks if this guard ever fails to run. Heptabase has no ask rule, so
-# this guard is the only mechanical ask there.
+# this guard is the only mechanical ask there; on the signed-in browser the ask
+# rules name only what still asks the Operator, so for every other caller's
+# click or read there it is the only one too.
 #
 # Top-level keys only. The two fields are read by a small JSON scanner (awk)
 # that tracks nesting and string state, so an "agent_type" or "tool_name" key
@@ -52,7 +57,7 @@ set -u
 
 ask() {
   cat <<JSON
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Live-reads guard: $1 Reads flow for the Operator, as does all its Heptabase work, and Heptabase reads for the Scout; every other live call asks, and the prompt is the gate."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Live-reads guard: $1 Reads flow for the Operator, as do all its Heptabase work and its clicks and typing in the signed-in browser, and Heptabase reads for the Scout; every other live call asks, and the prompt is the gate."}}
 JSON
   exit 0
 }
@@ -232,6 +237,32 @@ case "$tool" in
   mcp__heptabase__?*) exit 0 ;;
 esac
 
+# The Operator's signed-in browser: the same pinned server as playwright,
+# attached to a Chrome the human is signed in to. On his word clicking and
+# typing pass here beside the reads, so a click or a key that sends or buys
+# passes as well: this guard sees a tool's name, never the tab or the button.
+# The Operator's card holds those acts for his word. drag, drop, handle_dialog,
+# file_upload, evaluate, resize and any tool not named ask.
+case "$tool" in
+  mcp__signed-in-browser__browser_snapshot|\
+  mcp__signed-in-browser__browser_take_screenshot|\
+  mcp__signed-in-browser__browser_console_messages|\
+  mcp__signed-in-browser__browser_network_requests|\
+  mcp__signed-in-browser__browser_network_request|\
+  mcp__signed-in-browser__browser_wait_for|\
+  mcp__signed-in-browser__browser_hover|\
+  mcp__signed-in-browser__browser_tabs|\
+  mcp__signed-in-browser__browser_navigate|\
+  mcp__signed-in-browser__browser_navigate_back|\
+  mcp__signed-in-browser__browser_close|\
+  mcp__signed-in-browser__browser_click|\
+  mcp__signed-in-browser__browser_type|\
+  mcp__signed-in-browser__browser_fill_form|\
+  mcp__signed-in-browser__browser_press_key|\
+  mcp__signed-in-browser__browser_select_option)
+    exit 0 ;;
+esac
+
 # The Operator's read list: 24 read-shaped browser and connector tools, exact
 # names. Anything not named asks.
 case "$tool" in
@@ -262,4 +293,4 @@ case "$tool" in
     exit 0 ;;
 esac
 
-ask "this tool is not on the Operator's read list (a write, or a tool no curation has classed)."
+ask "this tool is not on the Operator's lists (a write, or a tool no curation has classed)."

@@ -35,7 +35,7 @@
 #   the drive, path and local file); when the local source lies outside the
 #   session's root and its grants, or the check could not be made, the reason
 #   says so. That judgment is delegated to guard-archivist-paths.sh
-#   main-session, as the OpenKnowledge guard delegates its targets, so one path
+#   main-session, so one path
 #   law judges every surface; the delegate's own exemptions (the session's
 #   scratchpad, a session grant) count as inside. A root the gate cannot know
 #   (neither CLAUDE_PROJECT_DIR nor the input's cwd) leaves the check unmade,
@@ -647,7 +647,7 @@ judge_root() {
     root_note=" The session-root check did not run: the gate knows no session root (neither CLAUDE_PROJECT_DIR nor the input's cwd)."
     return 0
   fi
-  # One run of the path guard, as the OpenKnowledge guard runs it. Its ask
+  # One run of the path guard. Its ask
   # means the path lies outside the session's root and its grants; silence
   # with exit 0 means inside; a run that fails or answers in another shape
   # leaves the check unmade, and says so.

@@ -50,26 +50,6 @@
 # env.ENSEMBLE_BROWSER in the home's own settings.json
 # (settings.optout.example.md).
 #
-# OPENKNOWLEDGE IS A DECLARED HOST REQUIREMENT, NOT AN ENFORCED ONE. Members
-# reach markdown through OpenKnowledge's MCP server where the host carries it;
-# this COS ships no OpenKnowledge. Once per run, after the browser probe, the
-# script prints a host-requirements block into the inventory, one line each:
-# the ok command, run for its version and compared with the version the COS
-# enumerated OpenKnowledge's tools at (OK_ENUMERATED, read from
-# launch/wire-mcp.sh - the script warns when that line is missing); git, which
-# OpenKnowledge keeps its timeline in; node, needed only when the wiring falls
-# back to npx; and whether this home's .claude.json registers the
-# open-knowledge server with the enumerated version (read only - this script
-# never writes .claude.json; launch/wire-mcp.sh does). A different ok version
-# is reported, never refused: NEWER means the guard asks on any tool or field
-# it does not know, but denies a top-level-only field such as summary or cwd
-# found nested, and a key of Claude Code's native file tools such as
-# file_path, until the tool list is re-enumerated; OLDER means a tool the
-# cards name may be absent. Never fatal: a missing requirement is one inventory
-# line naming it, the run still ends with exit code 0, and the members report
-# the gap when they meet it. A later requirement adds one probe line to the
-# same block.
-#
 # HERE.NOW IS A DECLARED HOST REQUIREMENT, NOT AN ENFORCED ONE. The Operator
 # publishes through its kit (tools/herenow.sh), which hands a publish to the
 # here-now skill the host already carries; curl, file and jq on the hooks'
@@ -654,65 +634,11 @@ esac
 # as here.now's did. Each probe runs inside a command substitution, where set -e does
 # not reach, and a failed probe only changes its line; nothing here changes the
 # deploy's exit code.
-#
-# The enumerated OpenKnowledge version is read from this script's sibling
-# launch/wire-mcp.sh (its OK_ENUMERATED= line), the one place the POSIX side
-# keeps it.
-ok_enumerated="$(sed -n "s/^[[:space:]]*OK_ENUMERATED='\([^']*\)'.*/\1/p" "$src/launch/wire-mcp.sh" 2>/dev/null | head -n 1)" || ok_enumerated=""
-if [ -z "$ok_enumerated" ]; then
-  echo "WARNING: launch/wire-mcp.sh carries no OK_ENUMERATED= line - the openknowledge inventory line cannot compare this host's ok with the version its tools were enumerated at. Restore the line (see wire-mcp.sh's header)." >&2
-fi
-
-# version_triple <string>: "major minor patch", a leading v and any prerelease
-# or build suffix dropped (0.78.0-beta.6 reads as 0 78 0); empty when none.
-version_triple() {
-  printf '%s\n' "$1" | sed -n 's/^[[:space:]]*v\{0,1\}\([0-9][0-9]*\)\.\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2 \3/p' | head -n 1
-}
-
-# version_cmp <triple> <triple>: prints lt, eq or gt (numeric, per component).
-version_cmp() {
-  local a1 a2 a3 b1 b2 b3
-  read -r a1 a2 a3 <<< "$1"
-  read -r b1 b2 b3 <<< "$2"
-  if [ "$a1" -ne "$b1" ]; then [ "$a1" -lt "$b1" ] && echo lt || echo gt; return 0; fi
-  if [ "$a2" -ne "$b2" ]; then [ "$a2" -lt "$b2" ] && echo lt || echo gt; return 0; fi
-  if [ "$a3" -ne "$b3" ]; then [ "$a3" -lt "$b3" ] && echo lt || echo gt; return 0; fi
-  echo eq
-}
-
-probe_openknowledge() {
-  local ok_path ok_out first have want
-  if ! ok_path="$(command -v ok 2>/dev/null)" || [ -z "$ok_path" ]; then
-    echo "openknowledge (NOT FOUND - install the OpenKnowledge app, or npm i -g @inkeep/open-knowledge on Node 24 or later; the members report the gap)"
-    return 0
-  fi
-  ok_out="$(ok --version 2>/dev/null)" || true
-  first="${ok_out%%$'\n'*}"
-  have="$(version_triple "$first")"
-  if [ -z "$have" ]; then
-    echo "openknowledge (ok at $ok_path gave no readable version ('$first') - NOT COMPARED with the enumerated version)"
-    return 0
-  fi
-  if [ -z "$ok_enumerated" ]; then
-    echo "openknowledge (ok $first at $ok_path; NOT COMPARED - launch/wire-mcp.sh carries no OK_ENUMERATED line)"
-    return 0
-  fi
-  want="$(version_triple "$ok_enumerated")"
-  if [ -z "$want" ]; then
-    echo "openknowledge (ok $first at $ok_path; NOT COMPARED - OK_ENUMERATED '$ok_enumerated' is not a version)"
-    return 0
-  fi
-  case "$(version_cmp "$have" "$want")" in
-    eq) echo "openknowledge (ok $first at $ok_path; enumerated at $ok_enumerated)" ;;
-    gt) echo "openknowledge (ok $first at $ok_path; NEWER than the enumerated $ok_enumerated - the guard asks on any tool or field it does not know, but denies a top-level-only field such as summary or cwd found nested, and a key of Claude Code's native file tools such as file_path, until the tool list is re-enumerated)" ;;
-    *)  echo "openknowledge (ok $first at $ok_path; OLDER than the enumerated $ok_enumerated - a tool the cards name may be absent; the member says so)" ;;
-  esac
-}
 
 probe_git() {
   local out first
   if ! command -v git >/dev/null 2>&1; then
-    echo "git (NOT FOUND - OpenKnowledge needs it for its timeline)"
+    echo "git (NOT FOUND)"
     return 0
   fi
   out="$(git --version 2>/dev/null)" || true
@@ -724,58 +650,18 @@ probe_git() {
 }
 
 probe_node() {
-  local out first have major
+  local out first
   if ! command -v node >/dev/null 2>&1; then
-    echo "node (NOT FOUND - needed only for the npx fallback of the wiring)"
+    echo "node (NOT FOUND - needed for npx MCP servers such as playwright)"
     return 0
   fi
   out="$(node --version 2>/dev/null)" || true
   first="${out%%$'\n'*}"
-  have="$(version_triple "$first")"
-  if [ -z "$have" ]; then
-    echo "node (NOT CHECKED - node --version gave '$first')"
-    return 0
-  fi
-  major="${have%% *}"
-  if [ "$major" -ge 24 ]; then
+  if [ -n "$first" ]; then
     echo "node ($first)"
   else
-    echo "node ($first - older than the 24 OpenKnowledge's npm package needs; only the npx fallback of the wiring is affected)"
+    echo "node (NOT CHECKED - node --version returned empty)"
   fi
-}
-
-# The wiring line READS the home's .claude.json and never writes it: jq when
-# present, else the same grep fallback launch/wire-mcp.sh uses, and the line
-# says which.
-probe_openknowledge_wiring() {
-  local cfg="$target/.claude.json" how="" registered=0 args_text="" want
-  if [ ! -f "$cfg" ]; then
-    echo "openknowledge wiring (NOT WIRED - this home has no .claude.json yet; run launch/wire-mcp.sh after this deploy)"
-    return 0
-  fi
-  if command -v jq >/dev/null 2>&1 && jq -e '.' "$cfg" >/dev/null 2>&1; then
-    if jq -e '.mcpServers["open-knowledge"]' "$cfg" >/dev/null 2>&1; then
-      registered=1
-      args_text="$(jq -r '.mcpServers["open-knowledge"].args | join(" ")' "$cfg" 2>/dev/null)" || args_text=""
-    fi
-  else
-    how=", text check"
-    if grep -q '"open-knowledge"[[:space:]]*:' "$cfg" 2>/dev/null; then registered=1; fi
-    args_text="$(cat "$cfg" 2>/dev/null)" || args_text=""
-  fi
-  if [ "$registered" -ne 1 ]; then
-    echo "openknowledge wiring (NOT WIRED$how - run launch/wire-mcp.sh after this deploy)"
-    return 0
-  fi
-  if [ -z "$ok_enumerated" ]; then
-    echo "openknowledge wiring (registered at user scope$how; NOT COMPARED - launch/wire-mcp.sh carries no OK_ENUMERATED line)"
-    return 0
-  fi
-  want="@inkeep/open-knowledge@$ok_enumerated"
-  case "$args_text" in
-    *"$want"*) echo "openknowledge wiring (registered at user scope$how, its npx fallback at the enumerated $want)" ;;
-    *) echo "openknowledge wiring (registered$how, but its npx fallback does not run the enumerated $want - run launch/wire-mcp.sh to re-wire)" ;;
-  esac
 }
 
 # here.now: the DEPLOYED kit's own offline probe (tools/herenow.sh check), with
@@ -828,7 +714,7 @@ probe_herenow() {
 }
 
 requirement_lines=()
-for probe in probe_openknowledge probe_openknowledge_wiring probe_git probe_node probe_herenow; do
+for probe in probe_git probe_node probe_herenow; do
   line="$("$probe")" || line=""
   name="${probe#probe_}"
   [ -n "$line" ] || line="${name//_/ } (NOT CHECKED - the probe printed nothing)"

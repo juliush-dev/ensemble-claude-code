@@ -24,7 +24,7 @@ Create and edit valid Obsidian Flavored Markdown. Obsidian extends CommonMark an
 5. **Add callouts** for highlighted information using `> [!type]` syntax. See [CALLOUTS.md](references/CALLOUTS.md) for all callout types.
 6. **Validate** the note's syntax against this skill's references (frontmatter forms in PROPERTIES.md, link and embed forms below, callout forms in CALLOUTS.md). Rendering in Obsidian's reading view cannot be checked from here — report the note's rendering as **unverified**, for a human to confirm in Obsidian.
 
-> Links between notes use the relative Markdown form: the `.md` extension kept, spaces as `%20`, no leading `./`, as in `[Decisions](Meeting%20Notes.md#decisions)`. Obsidian and OpenKnowledge both read it, and OpenKnowledge builds its link graph from it. Link a section only where its heading is letters, digits and single spaces, with hyphens only inside words, which OpenKnowledge and GitHub slug alike; otherwise link the note, or take OpenKnowledge's slug as `writing-and-talking-style` spells it out. Obsidian may not follow a slug to its heading; that gap is accepted. The wikilink syntax below is for reading and editing notes that already carry it.
+> Links between notes use the relative Markdown form: the `.md` extension kept, spaces as `%20`, no leading `./`, as in `[Decisions](Meeting%20Notes.md#decisions)`. GitHub and Obsidian both read it. Link a section only where its heading is letters, digits and single spaces, with hyphens only inside words; otherwise link the note, or follow `writing-and-talking-style`. Obsidian may not follow a slug to its heading; that gap is accepted. The wikilink syntax below is for reading and editing notes that already carry it.
 
 ## Internal Links (Wikilinks)
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # run-fixture.sh: the fixture for hooks/guard-live-reads.sh, the session-level
-# guard on the live tools (Playwright, the claude.ai connectors, Heptabase).
+# guard on the live tools (Playwright, the signed-in browser, the claude.ai
+# connectors, Heptabase).
 #
 # ASCII-ONLY, LF line endings, like everything else in this deploy set.
 #
@@ -17,7 +18,8 @@
 #
 # The cases: the Operator passes on all 65 tools of the heptabase server's list
 # as wired and on a tool upstream adds later, by pattern, on the human's word,
-# and on its 24 browser and connector reads by name; the Scout passes on its 23
+# on its 24 browser and connector reads by name, and on the signed-in browser's
+# reads, clicks and typing by name; the Scout passes on its 23
 # Heptabase reads by name. A browser or connector write, a read on the other
 # caller's Heptabase server, a tool no list names (a future read-server tool, a
 # plugin-provided Heptabase server, the four writes the server added between
@@ -28,8 +30,16 @@
 # agent_type, an escaped tool name, a non-string value, a raw control character
 # in a top-level string, malformed JSON and no input at all.
 #
-# The last cases read settings.json and the two cards, not the guard: no ask or
-# deny rule names the heptabase entry; each of the 38 tools the read-only
+# On the signed-in browser drag, drop, evaluate, file_upload, handle_dialog,
+# resize, the code-execution tool and any other name ask the Operator too, and
+# so does a server whose name only resembles it; every tool asks for everyone
+# else. The ten Playwright writes ask as before.
+#
+# The last cases read settings.json and the two cards, not the guard: the hook's
+# matcher reaches the signed-in browser and its look-alikes, its six asks and
+# two denies stand and no ask rule names a tool that passes, and
+# wire-mcp.ps1's pre-wire check looks for that matcher and both denies; no
+# ask or deny rule names the heptabase entry; each of the 38 tools the read-only
 # connection hid when the server listed 59 carries an exact-name deny on the
 # heptabase-read entry (no one writes through it) and no ask; the four writes
 # added between the lists of 59 and 65 carry neither, so the guard's ask alone
@@ -88,6 +98,12 @@ HB_NOT_DENIED="add_cards_to_inbox remove_inbox_items update_inbox_items set_spac
 HB_WRITES="$HB_DENIED $HB_NOT_DENIED"
 OTHER_OPERATOR_READS="mcp__playwright__browser_snapshot mcp__playwright__browser_console_messages mcp__playwright__browser_network_requests mcp__playwright__browser_network_request mcp__playwright__browser_wait_for mcp__playwright__browser_close mcp__playwright__browser_resize mcp__playwright__browser_tabs mcp__playwright__browser_hover mcp__playwright__browser_take_screenshot mcp__playwright__browser_navigate mcp__playwright__browser_navigate_back mcp__claude_ai_Gmail__search_threads mcp__claude_ai_Gmail__get_thread mcp__claude_ai_Gmail__get_message mcp__claude_ai_Gmail__list_labels mcp__claude_ai_Gmail__list_drafts mcp__claude_ai_Gmail__get_draft mcp__claude_ai_Google_Drive__search_files mcp__claude_ai_Google_Drive__read_file_content mcp__claude_ai_Google_Drive__get_file_metadata mcp__claude_ai_Google_Drive__list_recent_files mcp__claude_ai_Google_Drive__get_file_permissions mcp__claude_ai_Google_Drive__download_file_content"
 
+# The signed-in browser's 16 tools that pass for the Operator and the 6 that ask;
+# with browser_run_code_unsafe, denied, they are the server's 23 at 0.0.77.
+SIB_PASS="snapshot take_screenshot console_messages network_requests network_request wait_for hover tabs navigate navigate_back close click type fill_form press_key select_option"
+SIB_ASK="drag drop evaluate file_upload handle_dialog resize"
+PW_WRITES="click drag drop evaluate file_upload fill_form handle_dialog press_key select_option type"
+
 # The Operator: all of the heptabase server passes, reads, writes and tools to come.
 for t in $HB_READS; do check "operator reads heptabase $t" pass "$(input operator "mcp__heptabase__$t")"; done
 for t in $HB_WRITES; do check "operator writes heptabase $t" pass "$(input operator "mcp__heptabase__$t")"; done
@@ -97,7 +113,16 @@ for t in $OTHER_OPERATOR_READS; do check "operator reads $t" pass "$(input opera
 check "operator, gmail write" ask "$(input operator mcp__claude_ai_Gmail__reply)"
 check "operator, gmail trash" ask "$(input operator mcp__claude_ai_Gmail__trash_message)"
 check "operator, drive write" ask "$(input operator mcp__claude_ai_Google_Drive__create_file)"
-check "operator, playwright write" ask "$(input operator mcp__playwright__browser_click)"
+for t in $PW_WRITES; do check "operator, playwright write $t" ask "$(input operator "mcp__playwright__browser_$t")"; done
+# Its signed-in browser: reads, clicks and typing pass, the rest asks.
+for t in $SIB_PASS; do check "operator, signed-in browser $t" pass "$(input operator "mcp__signed-in-browser__browser_$t")"; done
+for t in $SIB_ASK; do check "operator, signed-in browser $t" ask "$(input operator "mcp__signed-in-browser__browser_$t")"; done
+for t in browser_run_code browser_run_code_unsafe browser_future_tool browser_click_all; do
+  check "operator, signed-in browser $t" ask "$(input operator "mcp__signed-in-browser__$t")"
+done
+for t in mcp__signed-in-browserx__browser_click mcp__signed-in-browser-2__browser_click mcp__signed-in-browser__evil__browser_click mcp__signed-in-browser___browser_click mcp__signed_in_browser__browser_click mcp__plugin_signed-in-browser__browser_click mcp__Signed-In-Browser__browser_click; do
+  check "operator, look-alike server $t" ask "$(input operator "$t")"
+done
 check "operator, uncurated connector" ask "$(input operator mcp__claude_ai_Slack__post_message)"
 # The pattern reaches the heptabase server and nothing that only looks like it:
 # the tool part holds no double underscore and opens with no underscore, the seam
@@ -119,6 +144,7 @@ for t in $HB_WRITES; do check "scout writes heptabase $t" ask "$(input scout "mc
 check "scout reads the operator's server" ask "$(input scout mcp__heptabase__list_cards)"
 check "scout, future read-server tool" ask "$(input scout mcp__heptabase-read__delete_card)"
 check "scout, plugin-provided heptabase server" ask "$(input scout mcp__plugin_heptabase_heptabase__read_object)"
+for t in snapshot navigate click; do check "scout, signed-in browser $t" ask "$(input scout "mcp__signed-in-browser__browser_$t")"; done
 check "scout, playwright read" ask "$(input scout mcp__playwright__browser_snapshot)"
 check "scout, gmail read" ask "$(input scout mcp__claude_ai_Gmail__get_message)"
 check "scout, drive read" ask "$(input scout mcp__claude_ai_Google_Drive__read_file_content)"
@@ -132,6 +158,7 @@ for a in - builder examiner archivist; do
   check "$a, future heptabase tool" ask "$(input "$a" mcp__heptabase__delete_card)"
   check "$a reads a new heptabase-read tool" ask "$(input "$a" mcp__heptabase-read__query_database)"
   check "$a reads playwright" ask "$(input "$a" mcp__playwright__browser_snapshot)"
+  for t in snapshot navigate click type; do check "$a, signed-in browser $t" ask "$(input "$a" "mcp__signed-in-browser__browser_$t")"; done
 done
 
 # Input the guard must not trust.
@@ -143,6 +170,7 @@ check "agent_type Scout, other case" ask "$(input Scout mcp__heptabase-read__lis
 check "agent_type Operator, other case" ask "$(input Operator mcp__heptabase__list_cards)"
 check "operator only inside tool_input, a heptabase write" ask '{"session_id":"s1","tool_name":"mcp__heptabase__trash_cards","tool_input":{"agent_type":"operator"}}'
 check "operator given twice, a heptabase write" ask '{"agent_type":"operator","agent_type":"operator","tool_name":"mcp__heptabase__trash_cards","tool_input":{}}'
+check "operator only inside tool_input, a signed-in click" ask '{"session_id":"s1","tool_name":"mcp__signed-in-browser__browser_click","tool_input":{"agent_type":"operator"}}'
 check "non-string operator, a heptabase write" ask '{"agent_type":["operator"],"tool_name":"mcp__heptabase__trash_cards","tool_input":{}}'
 # The tool name spelled with a JSON escape for its underscore (backslash, u005f).
 BS="$(printf '\134')"
@@ -229,10 +257,33 @@ check_set "the deny rules naming heptabase are exactly the 38" "$(named mcp__hep
 check_rule "gmail write still asks" yes ask "mcp__claude_ai_Gmail__reply"
 check_rule "gmail trash still asks" yes ask "mcp__claude_ai_Gmail__trash_message"
 check_rule "drive write still asks" yes ask "mcp__claude_ai_Google_Drive__create_file"
-check_rule "playwright write still asks" yes ask "mcp__playwright__browser_click"
+for t in $PW_WRITES; do check_rule "playwright $t still asks" yes ask "mcp__playwright__browser_$t"; done
 check_rule "gmail delete tripwire stands" yes deny "mcp__claude_ai_Gmail__delete*"
 check_rule "drive share tripwire stands" yes deny "mcp__claude_ai_Google_Drive__share*"
 check_rule "playwright code denial stands" yes deny "mcp__playwright__browser_run_code_unsafe"
+check_rule "playwright code denial glob stands" yes deny "mcp__playwright__browser_run_code*"
+# The signed-in browser's own rules, and the matcher without which its calls
+# would pass unguarded.
+for t in $SIB_ASK; do check_rule "ask rule, signed-in browser $t" yes ask "mcp__signed-in-browser__browser_$t"; done
+for t in $SIB_PASS; do check_rule "no ask rule, signed-in browser $t" no ask "mcp__signed-in-browser__browser_$t"; done
+check_rule "signed-in browser code denial" yes deny "mcp__signed-in-browser__browser_run_code_unsafe"
+check_rule "signed-in browser code denial glob" yes deny "mcp__signed-in-browser__browser_run_code*"
+MATCHER="$(grep -F '"matcher": "mcp__playwright__' "$SETTINGS" | tr -d '\r' | sed 's/.*"matcher": "//; s/",*$//')"
+for t in mcp__signed-in-browser__browser_click mcp__signed-in-browser__browser_tabs mcp__signed-in-browserx__browser_click mcp__playwright__browser_snapshot mcp__claude_ai_Gmail__reply mcp__heptabase__create_object mcp__heptabase-read__list_cards mcp__plugin_heptabase_heptabase__list_cards; do
+  if [[ "$t" =~ ^($MATCHER)$ ]]; then PASSED=$((PASSED + 1)); else
+    echo "FAIL (matcher reaches $t): matcher is [$MATCHER]"
+    FAILED=$((FAILED + 1)); FAILED_NAMES="$FAILED_NAMES|matcher reaches $t"
+  fi
+done
+# wire-mcp.ps1 -SignedInBrowser refuses a home whose settings.json lacks the
+# guard's matcher or a run_code deny; its check must name what this file holds.
+WIRE="$HERE/../../launch/wire-mcp.ps1"
+for s in "-match 'guard-live-reads\\.sh'" "-match 'mcp__signed-in-browser'" "-contains 'mcp__signed-in-browser__browser_run_code*'" "-contains 'mcp__signed-in-browser__browser_run_code_unsafe'"; do
+  if tr -d '\r' < "$WIRE" | grep -qF -- "$s"; then PASSED=$((PASSED + 1)); else
+    echo "FAIL (wire-mcp checks $s): no such line in $WIRE"
+    FAILED=$((FAILED + 1)); FAILED_NAMES="$FAILED_NAMES|wire-mcp checks $s"
+  fi
+done
 
 # The two cards agree with the guard: the Scout's tools line names the 23 reads
 # and nothing else of Heptabase; the Operator's holds the server by pattern.
@@ -253,6 +304,7 @@ check_card() {
 for t in $HB_READS; do check_card "scout card names $t" yes "$SCOUT_TOOLS" "mcp__heptabase-read__$t"; done
 for t in $HB_WRITES; do check_card "scout card does not name $t" no "$SCOUT_TOOLS" "mcp__heptabase-read__$t"; done
 check_card "operator card holds the server by pattern" yes "$OPERATOR_TOOLS" "mcp__heptabase__*"
+check_card "operator card holds the signed-in browser" yes "$OPERATOR_TOOLS" "mcp__signed-in-browser__*"
 # A prefix, so no closing comma: any tool of that server on the line fails.
 check_card_prefix() {
   local name="$1" line="$2" prefix="$3"
@@ -263,6 +315,7 @@ check_card_prefix() {
   PASSED=$((PASSED + 1))
 }
 check_card_prefix "scout card holds nothing of the operator's server" "$SCOUT_TOOLS" "mcp__heptabase__"
+check_card_prefix "scout card holds nothing of the signed-in browser" "$SCOUT_TOOLS" "mcp__signed-in-browser"
 check_card_prefix "operator card holds nothing of the read-only server" "$OPERATOR_TOOLS" "mcp__heptabase-read__"
 check_set "scout card names exactly the 23 reads" "$(named mcp__heptabase-read__ $HB_READS)" "$(hb_tools "$SCOUT_TOOLS")"
 check_set "operator card names only the pattern" 'mcp__heptabase__*' "$(hb_tools "$OPERATOR_TOOLS")"
@@ -281,6 +334,8 @@ check_card_line() {
 check_card_line "operator card lists and returns items it chose" trash_cards remove_inbox_items update_inbox_items 'list them, stop and return the list to the Lead'
 check_card_line "operator card lifts the pause only on his quoted word" trash_cards 'Act with no pause only when your dispatch quotes him naming the items himself, or giving his word on a returned list' 'A list the Lead or another member chose stops the same way'
 check_card_line "operator card keeps the space instructions on his order" set_space_instructions edit_object_content 'only on his order, quoted in your dispatch'
+check_card_line "operator card opens its own signed-in tab first" signed-in-browser 'before any navigate or click' 'never act in, navigate or close a tab you did not open'
+check_card_line "operator card holds signed-in sends for his quoted word" signed-in-browser "needs the human's word quoted in your dispatch; without it, stop and return"
 
 TOTAL=$((PASSED + FAILED))
 if [ "$FAILED" -eq 0 ]; then

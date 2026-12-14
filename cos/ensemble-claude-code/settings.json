@@ -1,5 +1,6 @@
 {
   "_provenance_playwright": "Browser reads flow for the Operator; browser writes ask. The ten write-shaped browser tools (click, drag, drop, evaluate, file_upload, fill_form, handle_dialog, press_key, select_option, type) each carry an exact-name ask rule. The read-shaped tools carry no rule of their own. The guard-live-reads.sh PreToolUse hook lets a call through to the auto-mode classifier only when the Operator makes it and the tool is on the hook's read list; it asks on a call from the main session or any other agent, and on any browser tool the list does not name. navigate and navigate_back are on the read list, so a URL the Operator opens is not prompted. Two deny rules, the glob browser_run_code* and the exact browser_run_code_unsafe, block the RCE-class code-execution tool outright. The glob covers current and legacy tool names (nothing else shares the prefix), and the exact string guarantees a match for the pinned tool version (mid-name glob behavior is undocumented). The ask rules, the denies and the hook's read list re-verify against the enumerated tool inventory on every version move.",
+  "_provenance_signed_in_browser": "The signed-in-browser rules cover a second connection to the same pinned @playwright/mcp server, which launch/wire-mcp.ps1 registers at user scope only when run with -SignedInBrowser: attached to a running Chrome the human is signed in to, where playwright starts an empty isolated one. On the human's word clicking and typing run with no ask on this connection, for the Operator alone. The guard-live-reads.sh PreToolUse hook passes 16 tools for it by exact name: the reads (snapshot, take_screenshot, console_messages, network_requests, network_request, wait_for, hover), tabs, navigate, navigate_back, close, and click, type, fill_form, press_key, select_option. drag, drop, evaluate, file_upload, handle_dialog and resize each carry an exact-name ask rule, the second layer should the hook fail to run; a tool no list names, and every call from the main session or another member, gets the hook's ask, and no rule stands behind that one. The two run_code denies are the playwright pair under this server's name. What no rule or hook holds: the window is shared, so only the Operator's card keeps it out of tabs it did not open, and a click or a key that sends, buys or deletes passes, so there too the card holds the act for the human's word. The pass adds no allow: in auto mode the classifier still decides each call. The playwright rules are untouched. The lists re-verify against the enumerated tool inventory on every version move, and so does the init page launch/signed-in-browser-init.cjs. On a host where the entry is not registered these rules match nothing.",
   "_provenance_claude_ai_connectors": "The claude.ai account-connector rules are a layered set: reads flow for the Operator, writes ask. The guard-live-reads.sh PreToolUse hook sees every connector tool. It lets a call through silently to the auto-mode classifier only when the Operator makes it and the tool is on the hook's read list (the Gmail search, get and list tools; the Drive search, list, read, metadata, permissions and download tools), and asks on everything else: a write, a call from the main session or any other agent, a tool of a connector no curation has admitted, a tool upstream adds later, and input the hook cannot parse. The exact-string Gmail and Drive ask entries name every known write tool, so a write still asks if the hook ever fails to run; exact strings are also startup typo-check tripwires (glob rules are exempt from the startup check, exact strings are not, and a mismatch surfaces a warning). The deny entries are TRIPWIRES, not boundaries: mcp__claude_ai_Google_Calendar__* and mcp__claude_ai_Supabase__* deny two un-curated connector classes wholesale; Gmail send*/delete* and Drive share*/delete* pre-empt name-prefixed destructive and exfil tools absent from the connector's toolset as enumerated at admission; the deny is a tripwire should upstream ever add them, and the drift shows when it bites. The reply, forward and trash tools the connectors expose match none of those prefixes: they are writes, and they ask by exact name. No allow rules by decision; a read that flows is decided by the classifier, never auto-allowed. The ask rules, the denies and the hook's read list re-verify against the live inventory at every deploy and every re-enumeration. Operator confinement is doctrinal, not structural; the deny/ask layer and the hook are the structural carrier.",
   "_provenance_heptabase": "The Heptabase rules cover the official Heptabase MCP server (https://api.heptabase.com/mcp, browser OAuth), which launch/wire-mcp.ps1 registers at user scope as two entries only when run with -Heptabase: heptabase, pinned to the scopes space:read space:write, for the Operator, and heptabase-read, pinned to space:read, for the Scout. The two entries keep separate sign-ins. On the human's word the Operator's Heptabase work runs with no ask and, but for the two stops named below, no confirm-first: permissions.ask and permissions.deny carry no rule on mcp__heptabase__, and the guard-live-reads.sh PreToolUse hook passes every tool of that server for the Operator, by pattern, because the hosted toolset moves without a release (59 tools one morning, trash_cards and restore_cards among them, and 65 that evening, the server having added two reads and four writes). The pass adds no allow: in auto mode the classifier still decides each call. The Operator's card keeps two stops, on his answers of that evening, and no rule or hook here holds them, since they are instructions and not locks: on trash_cards, remove_inbox_items and update_inbox_items, items he has neither named nor approved go back to the Lead as a list, undone, and the Space Instructions card changes only on his order. Every other caller still gets the hook's ask on every Heptabase tool; with the exact-name asks gone that hook is their only mechanical ask, so if it fails to run their call goes on to the classifier. The Scout stays read-only: the 23 read tools the read-only connection listed that evening (21 that morning) pass for it and everything else asks. The 38 other tools the server had that morning each carry an exact-name deny on heptabase-read, since no one ever writes through that entry: the read-only sign-in hides them (observed that morning), so those denies match nothing, and they block the call outright, where the hook alone would only ask, if the hiding fails or the entry is ever signed in with write scope. The four writes of that evening (add_cards_to_inbox, remove_inbox_items, update_inbox_items, set_space_instructions) carry no deny: the connection does not list them, and should it ever, the hook's ask holds them. A tool upstream adds later is asked of the Scout until a curation pass names it. No allow rules. The Scout's list and these denies re-verify against a live tool list at every re-enumeration. On a host where the entries are not registered (any home but one wired by the PowerShell script with the switch) these rules match nothing.",
   "_provenance_model_and_remote_control": "Two settings pairs control the model default and Remote Control's startup behavior. 'model' is set to the 'opus' alias, so it always tracks whatever build the alias currently resolves to. 'modelSettings' sets effortLevel to 'medium' under two keys: 'opus' and 'claude-opus-5'. The alias key is what the harness's alias resolver actually applies, since modelSettings keys are normalized through that resolver; the full-model-ID key stays declared so a later deploy never prunes the value from a host that still carries it. If an effort level is later saved through '/effort' for a specific model, the harness stores it under that model's own canonical ID, and a canonical-ID key always takes precedence over an alias key, so a saved choice is never overridden by this file. 'remoteControlAtStartup' is false, so the Remote Control bridge does not start itself each session, while the in-session toggle, the claude.ai/code route, and the --remote-control flag all stay available. 'disableRemoteControl' is deliberately not set, since that key would remove those manual routes too. These are user-level settings: repo-scoped (project or local) settings cannot enable Remote Control, and both keys are read from the merged settings across all tiers, so this file's values take effect once deployed.",
@@ -85,6 +86,12 @@
       "mcp__playwright__browser_press_key",
       "mcp__playwright__browser_select_option",
       "mcp__playwright__browser_type",
+      "mcp__signed-in-browser__browser_drag",
+      "mcp__signed-in-browser__browser_drop",
+      "mcp__signed-in-browser__browser_evaluate",
+      "mcp__signed-in-browser__browser_file_upload",
+      "mcp__signed-in-browser__browser_handle_dialog",
+      "mcp__signed-in-browser__browser_resize",
       "mcp__claude_ai_Gmail__apply_sensitive_message_label",
       "mcp__claude_ai_Gmail__apply_sensitive_thread_label",
       "mcp__claude_ai_Gmail__create_draft",
@@ -109,9 +116,7 @@
       "mcp__claude_ai_Google_Drive__copy_file",
       "mcp__claude_ai_Google_Drive__create_file",
       "mcp__claude_ai_Google_Drive__trash_file",
-      "mcp__claude_ai_Google_Drive__update_file",
-      "mcp__open-knowledge__import",
-      "mcp__open-knowledge__install"
+      "mcp__claude_ai_Google_Drive__update_file"
     ],
     "deny": [
       "Edit(/projects/**/memory/**)",
@@ -126,6 +131,8 @@
       "mcp__claude_ai_Google_Drive__delete*",
       "mcp__playwright__browser_run_code*",
       "mcp__playwright__browser_run_code_unsafe",
+      "mcp__signed-in-browser__browser_run_code*",
+      "mcp__signed-in-browser__browser_run_code_unsafe",
       "mcp__heptabase-read__create_object",
       "mcp__heptabase-read__append_to_journal",
       "mcp__heptabase-read__edit_object_content",
@@ -222,7 +229,7 @@
         ]
       },
       {
-        "_provenance_main_session_path_guard": "Wires the shared path guard onto the main session's Edit|Write in main-session mode: it asks ONLY on a proven foreign-root write (another lane's worktree, a stray external path), auto-passing everything own-root so the Lead's own-root notebook closure writes (Aim, Registry, Lanes, contract/charter surfaces) and its legitimate non-notebook writes in arbitrary projects stay frictionless. This main-session wiring is the guard file's only wiring, though the OpenKnowledge guard delegates each of its path targets to this file: the Archivist carries no path guard, its boundary (notebook surfaces, and inbox material no unit has taken up) being doctrine on its card.",
+        "_provenance_main_session_path_guard": "Wires the shared path guard onto the main session's Edit|Write in main-session mode: it asks ONLY on a proven foreign-root write (another lane's worktree, a stray external path), auto-passing everything own-root so the Lead's own-root notebook closure writes (Aim, Registry, Lanes, contract/charter surfaces) and its legitimate non-notebook writes in arbitrary projects stay frictionless. This main-session wiring is the guard file's only wiring: the Archivist carries no path guard, its boundary (notebook surfaces, and inbox material no unit has taken up) being doctrine on its card.",
         "matcher": "Edit|Write",
         "hooks": [
           {
@@ -232,23 +239,36 @@
         ]
       },
       {
-        "_provenance_live_reads_guard": "Wires the live-reads guard onto every Playwright, claude.ai connector and Heptabase tool, for every caller, a plugin-provided Heptabase server included. A call passes silently to the ordinary permission flow only when the tool is on its caller's own list: the Operator (top-level agent_type 'operator') has 24 read-shaped browser and connector tools by exact name and every tool of the heptabase server by pattern, writes included, on the human's word; the Scout (top-level agent_type 'scout') has only the 23 Heptabase reads of the heptabase-read server, the read-only connection. Every other call gets an explicit ask: any other write, an unlisted or future tool outside the Operator's pattern, an uncurated connector, a call from the main session or another agent, unparseable input. The silent pass adds no allow: in auto mode the classifier still decides the call. The exact-name browser and connector write asks in permissions.ask are the second layer should this hook fail to run; Heptabase has no such layer. fixtures/live-reads-guard holds its cases.",
-        "matcher": "mcp__playwright__.*|mcp__claude_ai_.*|mcp__heptabase.*|mcp__plugin_heptabase_.*",
+        "_provenance_live_reads_guard": "Wires the live-reads guard onto every Playwright, signed-in browser, claude.ai connector and Heptabase tool, for every caller, a plugin-provided Heptabase server included. A call passes silently to the ordinary permission flow only when the tool is on its caller's own list: the Operator (top-level agent_type 'operator') has 24 read-shaped browser and connector tools by exact name, 16 tools of the signed-in-browser server by exact name, clicking and typing included, and every tool of the heptabase server by pattern, writes included, the last two on the human's word; the Scout (top-level agent_type 'scout') has only the 23 Heptabase reads of the heptabase-read server, the read-only connection. Every other call gets an explicit ask: any other write, an unlisted or future tool outside the Operator's pattern, an uncurated connector, a call from the main session or another agent, unparseable input. The silent pass adds no allow: in auto mode the classifier still decides the call. The exact-name browser and connector write asks in permissions.ask are the second layer should this hook fail to run; on the signed-in browser they name only what still asks the Operator, and Heptabase has no such layer. fixtures/live-reads-guard holds its cases.",
+        "matcher": "mcp__playwright__.*|mcp__signed-in-browser.*|mcp__claude_ai_.*|mcp__heptabase.*|mcp__plugin_heptabase_.*",
         "hooks": [
           {
             "type": "command",
             "command": "\"$CLAUDE_CONFIG_DIR/hooks/guard-live-reads.sh\""
           }
         ]
-      },
+      }
+    ],
+    "PostToolUse": [
       {
-        "_provenance_openknowledge_guard": "Wires the OpenKnowledge guard onto every open-knowledge tool, for every caller. Read tools pass; exec asks when a pipeline runs find with -delete or sort with -o. resolve_conflict, import, install, the skill variants of write, edit, delete, move and restore_version, and every folder delete ask for everyone. Every path a write, edit, delete, move, restore_version, checkpoint or fixing lint names is resolved through the call's own cwd, the nearest .ok/config.yml and its content.dir, then handed to guard-archivist-paths.sh main-session, so an OpenKnowledge write outside the session's root asks exactly as an Edit or Write there does, and the session grants and the Archivist's silent exit carry over. A write's asset.source outside the session's root asks, for every caller. A tool or key outside the table enumerated at OpenKnowledge 0.78.0 asks, as do a write with no .ok root, a .. segment, a batch over 100 targets and unparseable input. Four slips are denied instead, each naming the correction to resend, because a deny's reason reaches the caller and an ask's reaches only the human: a write without cwd; a cwd naming the session's root or a granted root in another letter case or the Git Bash /c/ form, where both spellings reach one folder on disk and the respelled target passes the path guard; a field a tool takes only at its top level (summary, cwd) found inside a nested object the table reads; a key of Claude Code's native file tools that no OpenKnowledge tool takes (file_path, old_string, new_string, replace_all, allow_large), at the top level or nested. A command hook that times out, crashes or exits without a decision does not block: the call goes on through the ordinary permission flow (hooks reference, Timeouts and Other exit codes). So the guard turns every internal failure into an ask through an EXIT trap, and the 600-second timeout is set explicitly rather than left to the default: a 100-target batch measured 142 s on the host it was built on, and the timeout sits about four times above that so a slow host's full batch still ends in a verdict. What neither covers: a hook that cannot start at all (bash missing) still fails open. The exact-name asks on import and install in permissions.ask are the second layer for those two tools only.",
-        "matcher": "mcp__open-knowledge__.*",
+        "_provenance_step_rules": "Wires a non-blocking PostToolUse step-aware micro-rule injector onto Read. The moment an agent opens a maintained notebook surface (Situation.md, Aim.md, Registry.md, Constitution.md, Handoff.md, Gaps.md, COS.md, Contract.md, contract.md, charter.md), a frozen notebook, or an inbox interaction record, it appends a short, factual surface-contract note right beside the file content -- before the agent composes an edit or answer, countering turn-0 attention decay and in-context imitation. Frozen notebooks take precedence over live surface rules. In the same single file scan it checks for pre-existing log-piling drift (>1500-char line, inline superseded/changelog markers, or >=3 Since-20 blocks) and, when present, adds a diagnostic note with the local-vs-whole-surface scope rule (fix local drift in the section edited in place; for whole-surface pre-existing bloat, keep the edit clean and nominate a bounded re-form pass for the Lead to offer rather than rewriting unrelated sections unasked). Deduplicated per (session_id, agent_id, surface-key) with a 600-second cooldown under ${TMPDIR:-/tmp}/ensemble-step-rules/ so chunked reads do not spam; markers clear on compaction (session-start-cue.sh) and at SessionEnd (session-end-litter-flag.sh). Never denies or asks, exits 0 on every path, 5-second timeout.",
+        "matcher": "Read",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_CONFIG_DIR/hooks/guard-openknowledge.sh\"",
-            "timeout": 600
+            "command": "\"$CLAUDE_CONFIG_DIR/hooks/inject-step-rules.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "_provenance_present_truth_nudge": "Wires a non-blocking PostToolUse nudge onto Edit and Write for maintained in-place present-truth surfaces (Aim.md, Registry.md, Constitution.md, Situation.md, Handoff.md, Gaps.md, COS.md, Contract.md, contract.md). After a write to one of those basenames, it skips frozen notebooks and checks for oversized single lines (>1500 chars), inline superseded/changelog markers, or a Situation.md edited without updating its snapshot date in the top 15 lines. When triggered, it emits one diagnostic additionalContext line asking the writer to judge whether it is real drift, fix local drift in place, and for whole-surface pre-existing bloat keep the edit clean and nominate a bounded re-form pass for the Lead to offer rather than rewriting unrelated sections unasked. Never denies or asks, exits 0 on every path, 5-second timeout.",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_CONFIG_DIR/hooks/nudge-present-truth.sh\"",
+            "timeout": 5
           }
         ]
       }
@@ -258,7 +278,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_CONFIG_DIR/hooks/session-end-litter-flag.sh\""
+            "command": "\"$CLAUDE_CONFIG_DIR/hooks/session-end-litter-flag.sh\"",
+            "timeout": 5
           }
         ]
       }

@@ -114,6 +114,15 @@ fallback() {
   done < "$rules"
 }
 
-[ "$event" = "compact" ] || cue
+if [ "$event" = "compact" ]; then
+  # Clear step-rule cooldown markers on compaction so post-compaction reads
+  # re-inject fresh surface contracts immediately.
+  re_sid='"session_id"[[:space:]]*:[[:space:]]*"([0-9A-Za-z-]+)"'
+  if [[ "$input" =~ $re_sid ]]; then
+    rm -f "${TMPDIR:-/tmp}/ensemble-step-rules/${BASH_REMATCH[1]}".*
+  fi
+else
+  cue
+fi
 fallback
 exit 0

@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: Use when joining or re-entering a project — at session start once the working project is known, when dispatched into a project not yet read this session, or when resuming after a long absence. Reads the project's face in order (constitution, aim surface, registry) before any work touches it.
+description: Use when joining or re-entering a project — at session start once the working project is known, when dispatched into a project not yet read this session, or when resuming after a long absence. Reads the project's face in order (constitution, aim surface, registry, and situation surface where declared) before any work touches it.
 ---
 
 # Onboard — read the project's face before touching it
@@ -9,10 +9,11 @@ This is the retrieval protocol's onboarding moment: a project's notebook geograp
 
 ## The read, in order
 
-0. **Litter first.** A `LITTER-FLAG.md` at the notebook's root, or at the root of whichever repository a session ran in, means a previous session ended with uncommitted changes; settle it per its own text (review the state, form coherent commits or deliberately discard, delete the flag) before or alongside the work. Route-level litter flags are the pass-discipline runbook's business at pickup.
+0. **Litter first.** No hook reports uncommitted changes any more: your own look at `git status` shows them, and you settle only what is yours to settle, leaving changes that may belong to a running session. A `LITTER-FLAG.md` the hook once wrote at a repository's root is about such changes; handle them the same way, then delete it. Route-level litter flags are the pass-discipline runbook's business at pickup.
 1. **The constitution** — the project's designation instrument, at the opening of its notebook (`Constitution.md` at the notebook's root, which is `notebook/` where the three repositories share one project folder, per the anatomy in `10-work-object-model.md`; a project with no notebook found is not wrapped — see the honesty notes). Take from it: what this project is (identity), what constrains all work in it (bounds), and where its notebook regions, body and inbox live (the notebook declaration). Check that each declared location resolves; a dead pointer is said aloud to the human before any work relies on it. The bounds bind you from this moment.
 2. **The aim surface** — `Aim.md` beside the constitution. Take from it: the founding wish as currently sharpened, the envisioned body-state, and what is ripening. This tells you what the project wants now — which is not always what the dispatch assumed.
 3. **The registry** — the roster of the project's pursuits (contracts, under `pursuits/`) and tendings (charters, under `tendings/`), `Registry.md` beside the constitution. Take from it: what is live, what is agreed, what is suspended or retired. Tendings especially — their failure mode is invisibility, and the registry is where they stay visible.
+4. **The situation surface (where declared)** — `Situation.md` beside the constitution, when the constitution declares one. Take from it: the cohesive present-tense snapshot of the whole context (parties and how they hold their positions, settled vs. unconfirmed ground, tensions, competing readings) and note its snapshot date. Primary interaction records in `inbox/interactions/` always outrank it where they disagree.
 
 ## Descend no deeper than the task needs
 

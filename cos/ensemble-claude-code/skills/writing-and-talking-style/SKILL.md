@@ -38,14 +38,14 @@ Compress until precision, understanding or depth would suffer, then stop. Cut wh
 
 ## Links between Markdown documents
 
-When one Markdown document names another, link it with a relative standard Markdown link: the `.md` extension kept, spaces written as `%20`, no leading `./`. OpenKnowledge and Obsidian both read this form, and OpenKnowledge builds its link graph from it. A backticked path is plain text to both; it names a document without connecting to it.
+When one Markdown document names another, link it with a relative standard Markdown link: the `.md` extension kept, spaces written as `%20`, no leading `./`. Standard Markdown viewers, GitHub, and Obsidian all read this form; a backticked path is plain text and names a document without connecting to it.
 
 ```markdown
 See the [contract](../contract.md) and the [Skills Index](Skills%20Index.md).
 The [bounds](Constitution.md#bounds) settle it.
 ```
 
-Link a section only where its heading is letters, digits and single spaces, with hyphens only inside words; OpenKnowledge and GitHub slug such a heading the same. Any other character (an apostrophe, dash, slash, dot, underscore, parenthesis or accent) can set the two apart, so link the document instead. Where a section link is wanted on such a heading anyway, take OpenKnowledge's slug: lowercase, accents dropped, each run of characters that are not letters or digits one hyphen, hyphens trimmed at both ends; GitHub then opens the page top. Obsidian's own heading reader expects the raw heading text and may not follow a slug at all. Both gaps are accepted, on the human's word.
+Link a section only where its heading is letters, digits and single spaces, with hyphens only inside words, which standard Markdown viewers and GitHub slug cleanly. Any other character (an apostrophe, dash, slash, dot, underscore, parenthesis or accent) can diverge across viewers, so link the document instead. Obsidian's own heading reader expects the raw heading text and may not follow a slug at all; that gap is accepted.
 
 Code format stays for:
 

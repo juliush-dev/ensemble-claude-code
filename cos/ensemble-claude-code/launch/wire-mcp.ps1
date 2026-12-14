@@ -1,49 +1,28 @@
 # Ensemble (ensemble-claude-code) - one-time MCP wiring for the user-scope
-# servers: playwright (the curated browser realization) and open-knowledge
-# (OpenKnowledge, a declared host requirement), and with -Heptabase the
-# curated Heptabase pair (see THE HEPTABASE PAIR below).
+# servers: playwright (the curated browser realization), with -Heptabase the
+# curated Heptabase pair (see THE HEPTABASE PAIR below), and with
+# -SignedInBrowser a second browser connection (see THE SIGNED-IN BROWSER
+# below).
 # Windows PowerShell 5.1 compatible. ASCII-ONLY FILE, deliberately (PS 5.1 reads
 # BOM-less files as ANSI; keep pure ASCII).
 #
 # WHY A SEPARATE HAND-RUN SCRIPT (not deploy-to-host.ps1):
-# Both servers register at USER scope, which the harness stores in
+# Servers register at USER scope, which the harness stores in
 # $CLAUDE_CONFIG_DIR\.claude.json - harness runtime state that deploy-to-host.ps1
 # deliberately never touches (same boundary as login/session state). The staged
 # .mcp.json at the config-home root is NOT a harness-read location for user scope
 # (project scope reads .mcp.json from the WORKING directory only). This script
-# writes the two user-scope entries instead. Run it ONCE, in YOUR OWN PowerShell,
+# writes the user-scope entries instead. Run it ONCE, in YOUR OWN PowerShell,
 # after deploy, and again after an update that changes an entry:
 #   powershell -ExecutionPolicy Bypass -File .\wire-mcp.ps1
 #
-# It loops over the two entries. Each is idempotent (any existing user-scope
-# entry of that name is removed, then the entry is added again) and each verifies
-# its own footprint, by name and by its version string, failing loudly if the
-# entry did not land where expected. NOTE: the self-verify confirms each entry's
-# version string only (@playwright/mcp@0.0.77; @inkeep/open-knowledge@ plus
-# OK_ENUMERATED); if you ever edit this script, extend the verify to also check
-# playwright's --isolated and -y and the launcher's branches, or re-verify those
-# by eye.
-#
-# THE OPEN-KNOWLEDGE ENTRY. OpenKnowledge routes each call to a project by the
-# call's own cwd, so one user-scope server serves every project. The entry is a
-# short launcher run by powershell -NoProfile -NonInteractive -Command: the
-# ok.cmd the OpenKnowledge app puts on PATH, when Get-Command resolves it; else
-# npx.cmd running @inkeep/open-knowledge at OK_ENUMERATED; else exit 127 with one
-# stderr line naming the requirement. A host without OpenKnowledge still gets the
-# entry: the session starts, the tools are absent, and the members say so
-# (report, never fail). The launcher carries no double quotes and none of
-# cmd.exe's & | < > ^, so it reaches claude intact whether claude is claude.exe
-# or an npm claude.cmd shim (probed both ways).
-#
-# OK_ENUMERATED is the version the COS enumerated OpenKnowledge's tool list at;
-# hooks\guard-openknowledge.sh's key table and the member cards derive from that
-# list. It is TRACKED, not pinned: a present ok always wins whatever its version,
-# and deploy-to-host.ps1 reports a host version that differs; only the npx
-# fallback runs exactly this version. Moving it is the re-enumeration duty:
-# re-capture tools/list, diff it against the recorded capture, update the
-# guard's key table, its fixtures and the cards where a tool or field moved, then
-# move this line and its twin in wire-mcp.sh together. deploy-to-host.ps1 reads
-# this line (it looks for OK_ENUMERATED=) and warns when it is missing.
+# Each entry is idempotent (any existing user-scope entry of that name is
+# removed, then the entry is added again) and each verifies its own footprint,
+# by name and by its version string, failing loudly if the entry did not land
+# where expected. NOTE: the self-verify confirms playwright's version string
+# (@playwright/mcp@0.0.77), signed-in-browser excepted, whose whole argument
+# list it checks; if you ever edit this script, extend the verify to also check
+# playwright's --isolated and -y, or re-verify those by eye.
 #
 # WINDOWS FOOTGUNS this script guards against (each undocumented; each caught by
 # the verify step - if one bites, adjust here and note the divergence in this
@@ -73,19 +52,58 @@
 # sign-in by entry name plus the entry's type, URL and headers, so the two
 # entries keep separate sign-ins. Without the switch the script leaves any
 # Heptabase entry alone. The bash twin, wire-mcp.sh, carries no Heptabase
-# entry by decision: the family is wired on a Windows home that opts in.
+# entry by decision, nor the signed-in browser (below): each is wired on a
+# Windows home that opts in.
 # Removing a remote entry deletes its stored sign-in, so an HTTP entry that
 # already matches (type, URL and scopes) is left in place, never re-added; one
 # that differs is re-added and must be signed in again. Signing in is yours:
 # start a session, run /mcp, select each entry and finish the browser flow.
+#
+# THE SIGNED-IN BROWSER, ONLY WITH -SignedInBrowser:
+#   powershell -ExecutionPolicy Bypass -File .\wire-mcp.ps1 -SignedInBrowser
+# (or: cos wire-mcp -SignedInBrowser). It adds the user-scope entry
+# signed-in-browser, for the Operator: the same pinned @playwright/mcp,
+# attached over loopback to a Chrome you already run and are signed in to,
+# where playwright starts an empty --isolated browser of its own.
+# -SignedInBrowserPort names that Chrome's remote debugging port, and it must
+# be the port your Chrome was started with (--remote-debugging-port). 9333 is
+# only the default because the first home this was wired for starts its Chrome
+# there. The port goes only with the switch; alone it stops the script. The
+# switch starts no Chrome and opens no port: while none answers there, each
+# call on the connection fails and the session goes on. Before wiring, the
+# switch checks that the home's settings.json carries the live-reads guard's
+# matcher for this server and both of its run_code denies; a deploy whose
+# settings merge did not run (Python missing, a failed merge) leaves the old
+# file, and the server would then run unguarded, so the script stops instead.
+#   --init-page        the home's launch\signed-in-browser-init.cjs, which
+#                      gives the file picker and downloads back to whoever uses
+#                      the window (its own header says why)
+#   --snapshot-mode    none, so no copy of a signed-in page is written to disk
+#                      after each act
+#   --output-dir       a folder under your local Temp, outside any project,
+#                      for unnamed files: screenshots, and a console log per
+#                      tab, other people's tabs included, written as their
+#                      lines arrive
+#   --output-max-size  1000000 bytes. After each call the server deletes the
+#                      folder's oldest files, console logs included (observed
+#                      with 0.0.77), until it is under that size, sparing the
+#                      files that call wrote. The files are copies: a
+#                      screenshot comes back in the reply and console lines
+#                      through browser_console_messages, so the folder needs to
+#                      hold little. Between calls a console log keeps growing,
+#                      and what is there after the last call stays until a
+#                      later call or your own cleanup: nothing else removes it.
+# Without the switch the script leaves the entry alone, and wire-mcp.sh
+# carries none, as with Heptabase.
 
-param([switch]$Heptabase)
+param([switch]$Heptabase, [switch]$SignedInBrowser, [ValidateRange(1, 65535)][int]$SignedInBrowserPort = 9333)
 
 $ErrorActionPreference = 'Stop'
 
-# The version OpenKnowledge's tool list was enumerated at. Keep the spelling
-# OK_ENUMERATED='x.y.z' (no spaces): deploy-to-host.ps1 reads it by that text.
-$OK_ENUMERATED='0.78.0'
+if ($PSBoundParameters.ContainsKey('SignedInBrowserPort') -and -not $SignedInBrowser) {
+    Write-Host "-SignedInBrowserPort goes only with -SignedInBrowser; nothing was wired. Add -SignedInBrowser, or drop the port." -ForegroundColor Red
+    exit 1
+}
 
 $ensembleHome = Join-Path $env:LOCALAPPDATA 'ensemble-claude-code'
 if (-not (Test-Path (Join-Path $ensembleHome 'CLAUDE.md'))) {
@@ -100,25 +118,11 @@ $configFile = Join-Path $ensembleHome '.claude.json'
 # for an ephemeral, credential-free browser profile.
 $playwrightJson = '{"type":"stdio","command":"npx","args":["-y","@playwright/mcp@0.0.77","--isolated"]}'
 
-# open-knowledge: the launcher, one statement per line, joined with the two
-# characters \n that JSON reads as a newline. Single quotes are doubled inside
-# these PowerShell literals.
-$okLauncher = @(
-    '$ok = @(Get-Command ok.cmd -CommandType Application -ErrorAction SilentlyContinue)',
-    'if ($ok.Count -gt 0) { . $ok[0].Source mcp; exit $LASTEXITCODE }',
-    '$npx = @(Get-Command npx.cmd -CommandType Application -ErrorAction SilentlyContinue)',
-    ('if ($npx.Count -gt 0) { . $npx[0].Source -y ''@inkeep/open-knowledge@' + $OK_ENUMERATED + ''' mcp; exit $LASTEXITCODE }'),
-    '[Console]::Error.WriteLine(''open-knowledge: neither ok.cmd nor npx.cmd was found - install the OpenKnowledge app, or Node 24 or later for the npx fallback'')',
-    'exit 127'
-) -join '\n'
-$openKnowledgeJson = '{"type":"stdio","command":"powershell","args":["-NoProfile","-NonInteractive","-Command","' + $okLauncher + '"]}'
-
-# NO provenance or other custom keys inside either entry - .claude.json is
+# NO provenance or other custom keys inside any entry - .claude.json is
 # harness-owned; the rationale for this wiring lives in this script's header,
 # never in-entry.
 $entries = @(
-    @{ Name = 'playwright';     Kind = 'stdio'; Json = $playwrightJson;    Want = '@playwright/mcp@0.0.77';                  Label = 'pinned @playwright/mcp@0.0.77, --isolated' },
-    @{ Name = 'open-knowledge'; Kind = 'stdio'; Json = $openKnowledgeJson; Want = ('@inkeep/open-knowledge@' + $OK_ENUMERATED); Label = ('ok on PATH, else npx fallback at the enumerated @inkeep/open-knowledge@' + $OK_ENUMERATED) }
+    @{ Name = 'playwright'; Kind = 'stdio'; Json = $playwrightJson; Want = '@playwright/mcp@0.0.77'; Label = 'pinned @playwright/mcp@0.0.77, --isolated' }
 )
 
 # heptabase and heptabase-read: one URL, two pinned scope sets, two sign-ins.
@@ -132,6 +136,46 @@ if ($Heptabase) {
             Name = $hb.Name; Kind = 'http'; Url = $heptabaseUrl; Scopes = $hb.Scopes; Label = $hb.Label
             Json = ('{"type":"http","url":"' + $heptabaseUrl + '","oauth":{"scopes":"' + $hb.Scopes + '"}}')
         }
+    }
+}
+
+# signed-in-browser: the pinned server attached to a running Chrome. Both paths
+# are resolved here, at run time, and written with forward slashes, which need
+# no escaping in JSON.
+if ($SignedInBrowser) {
+    $initPage = Join-Path $ensembleHome 'launch\signed-in-browser-init.cjs'
+    if (-not (Test-Path -LiteralPath $initPage -PathType Leaf)) {
+        Write-Host "signed-in-browser needs $initPage, which is not there - run deploy-to-host.ps1 (cos update) first." -ForegroundColor Red
+        exit 1
+    }
+    # The guard must be in the home before the server is: the live-reads
+    # guard's matcher naming this server, and both run_code denies.
+    $settingsFile = Join-Path $ensembleHome 'settings.json'
+    $guarded = $false
+    try {
+        $settings = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        $matchers = @($settings.hooks.PreToolUse | Where-Object { @($_.hooks.command) -match 'guard-live-reads\.sh' } | ForEach-Object { $_.matcher })
+        $deny = @($settings.permissions.deny)
+        $guarded = (@($matchers -match 'mcp__signed-in-browser').Count -gt 0) -and
+            ($deny -contains 'mcp__signed-in-browser__browser_run_code*') -and
+            ($deny -contains 'mcp__signed-in-browser__browser_run_code_unsafe')
+    } catch { $guarded = $false }
+    if (-not $guarded) {
+        Write-Host "signed-in-browser needs $settingsFile to carry the live-reads guard's matcher for mcp__signed-in-browser and both of its run_code denies, and it does not (or could not be read). Its settings merge did not land: run deploy-to-host.ps1 (cos update) again with Python 3 present, then this script. Nothing was wired." -ForegroundColor Red
+        exit 1
+    }
+    $browserArgs = @(
+        '-y', '@playwright/mcp@0.0.77',
+        '--cdp-endpoint', "http://127.0.0.1:$SignedInBrowserPort",
+        '--init-page', ($initPage -replace '\\', '/'),
+        '--snapshot-mode', 'none',
+        '--output-dir', ((Join-Path $env:LOCALAPPDATA 'Temp\ensemble-signed-in-browser') -replace '\\', '/'),
+        '--output-max-size', '1000000'
+    )
+    $entries += @{
+        Name = 'signed-in-browser'; Kind = 'stdio'; Want = ($browserArgs -join ' ')
+        Label = "pinned @playwright/mcp@0.0.77, attached to the Chrome on 127.0.0.1:$SignedInBrowserPort, for the Operator"
+        Json = ('{"type":"stdio","command":"npx","args":["' + ($browserArgs -join '","') + '"]}')
     }
 }
 
@@ -227,7 +271,7 @@ try {
     Remove-Item Env:\ENSEMBLE_WIRE_NAME, Env:\ENSEMBLE_WIRE_JSON -ErrorAction SilentlyContinue
 
     Write-Host ""
-    Write-Host "claude mcp list (for your eyes - confirm 'playwright' and 'open-knowledge' show connected):"
+    Write-Host "claude mcp list (for your eyes - confirm 'playwright' shows connected):"
     # For your eyes only: the verify above decided success. The nested claude can
     # print hook noise on stderr, which PS 5.1 under 'Stop' turns into a
     # terminating NativeCommandError and a false exit 1. So this one call runs
@@ -243,10 +287,12 @@ try {
     }
     Write-Host ""
     Write-Host "If playwright shows NOT connected, see footgun 3 in this script's header (cmd /c)."
-    Write-Host "If open-knowledge shows NOT connected, this host may carry neither the OpenKnowledge app's ok.cmd nor Node's npx.cmd: the members report the gap, and deploy-to-host.ps1's inventory names it."
-    Write-Host "Then start a session and confirm the playwright tools appear and prompt (in the main session every playwright call asks, through the live-reads guard), and that the mcp__open-knowledge__* tools are listed."
+    Write-Host "Then start a session and confirm the playwright tools appear and prompt (in the main session every playwright call asks, through the live-reads guard)."
     if ($Heptabase) {
         Write-Host "Heptabase: heptabase and heptabase-read show 'needs authentication' until signed in. In a session run /mcp, select heptabase and sign in through the browser, then the same for heptabase-read, granting it read access only."
+    }
+    if ($SignedInBrowser) {
+        Write-Host "signed-in-browser: 'connected' above means the server starts, not that it reached a browser. Its first call needs the Chrome on port $SignedInBrowserPort to be running."
     }
 }
 finally {

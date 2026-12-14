@@ -23,7 +23,7 @@ Two metrics are common to every project and deepen project-specifically. **Story
 ## The beat
 
 1. Read the charter (the `occurrence` runbook's before-the-beat read): confirm the order that fired it; take the standard, the project's own conditions included.
-2. Sweep from the atoms up: every atom read for what it contributes, statically and empirically. Then the whole, considered collectively: parts sound alone can still be unhealthy together.
+2. Sweep from the atoms up: every atom read for what it contributes, statically and empirically — including checking maintained present-truth surfaces (`Constitution.md`, `Aim.md`, `Registry.md`, `Situation.md`, `Handoff.md`, live contract `Current state`) for log-piling, oversized single lines, inline superseded wording, or partial-patch contradictions. Then the whole, considered collectively: parts sound alone can still be unhealthy together.
 3. Judge condition by condition, never as an impression. Story-consistency: does the present account of what each atom contributes cohere into one purposeful thing that can be thought, discussed, spoken, and worked about? Goal-alignment: do the constituents show, by the structure of their existence, that they exist for the goal and not against it? Then the project's own conditions, each the same way.
 4. At a grouping folder: one beat per sub-project against its own charter, a nested grouping (no charter of its own) recursed into instead, its health the collective of its children's; then the collective read of the parent — the group's health being the collective one — recorded with the group.
 

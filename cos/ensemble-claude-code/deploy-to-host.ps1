@@ -56,26 +56,6 @@
 # env.ENSEMBLE_BROWSER in the home's own settings.json
 # (settings.optout.example.md).
 #
-# OPENKNOWLEDGE IS A DECLARED HOST REQUIREMENT, NOT AN ENFORCED ONE. Members
-# reach markdown through OpenKnowledge's MCP server where the host carries it;
-# this COS ships no OpenKnowledge. Once per run, after the browser probe, the
-# script prints a host-requirements block into the inventory, one line each:
-# the ok command, run for its version and compared with the version the COS
-# enumerated OpenKnowledge's tools at (OK_ENUMERATED, read from
-# launch\wire-mcp.ps1 - the script warns when that line is missing); git, which
-# OpenKnowledge keeps its timeline in; node, needed only when the wiring falls
-# back to npx; and whether this home's .claude.json registers the
-# open-knowledge server with the enumerated version (read only - this script
-# never writes .claude.json; launch\wire-mcp.ps1 does). A different ok version
-# is reported, never refused: NEWER means the guard asks on any tool or field
-# it does not know, but denies a top-level-only field such as summary or cwd
-# found nested, and a key of Claude Code's native file tools such as
-# file_path, until the tool list is re-enumerated; OLDER means a tool the
-# cards name may be absent. Never fatal: a missing requirement is one inventory
-# line naming it, the run still ends with exit code 0, and the members report
-# the gap when they meet it. A later requirement adds one probe line to the
-# same block.
-#
 # HERE.NOW IS A DECLARED HOST REQUIREMENT, NOT AN ENFORCED ONE. The Operator
 # publishes through its kit (tools\herenow.sh), which hands a publish to the
 # here-now skill the host already carries; curl, file and jq on the hooks'
@@ -207,11 +187,11 @@ Get-ChildItem (Join-Path $src 'skills') -Directory | ForEach-Object {
     $d = Join-Path $target ("skills\" + $_.Name)
     New-Item -ItemType Directory -Force -Path $d | Out-Null
     Copy-Item (Join-Path $_.FullName 'SKILL.md') $d
-    # Carry a skill's references\ folder if it has one (six skills ship
-    # references - the curated obsidian trio, felt-intent-extraction,
-    # mermaid-multiview-learning-document, and writing-and-talking-style, whose
-    # references\LICENSE.md is the MIT notice that must travel with it; the
-    # seven native runbooks do not).
+    # Carry a skill's references\ folder if it has one (seven skills ship
+    # references - the curated obsidian trio, decision-proposal-discipline,
+    # felt-intent-extraction, mermaid-multiview-learning-document, and
+    # writing-and-talking-style, whose references\LICENSE.md is the MIT notice
+    # that must travel with it; the native protocol runbooks do not).
     $refs = Join-Path $_.FullName 'references'
     if (Test-Path $refs) {
         $rd = Join-Path $d 'references'
@@ -258,6 +238,8 @@ if (Test-Path $targetSkills) {
 Copy-Item (Join-Path $src 'hooks\*.sh') (Join-Path $target 'hooks')
 Copy-Item (Join-Path $src 'tools\*.sh') (Join-Path $target 'tools')
 Copy-Item (Join-Path $src 'launch\*.ps1') (Join-Path $target 'launch')
+# The init page the signed-in-browser entry of wire-mcp.ps1 -SignedInBrowser names.
+Copy-Item (Join-Path $src 'launch\signed-in-browser-init.cjs') (Join-Path $target 'launch')
 
 Copy-Item (Join-Path $src '.mcp.json') $target
 # HARNESS.md: the Claude Code version this COS was last weighed against (line 1)
@@ -429,7 +411,7 @@ if ($null -eq $python) {
     $settingsMerged = $true
 }
 
-# Integrity: the 55 files hash-compare against source, byte-identical except the
+# Integrity: the 58 files hash-compare against source, byte-identical except the
 # five agent cards (against their guard-processed content, which equals the
 # source byte-for-byte while the source ships clean, as it now does).
 # LEAD.md is compared with its source in always-on\, the one entry
@@ -439,43 +421,25 @@ if ($null -eq $python) {
 # hash of a merged text, says anything true about it. It is verified instead by
 # a post-write assertion below - the file is re-read from disk, parsed, and
 # checked path by path.
-# (32 core - the 19 that were here before, less settings.json, which the
-# assertion now covers, and less the Examiner's guard
-# hooks\guard-examiner-bash.sh, plus the Scout's guard
-# hooks\guard-scout-bash.sh,
-# its retrieval kit tools\scout-fetch.sh, the Operator's live-reads guard
-# hooks\guard-live-reads.sh, and the harness-version pair HARNESS.md and
-# hooks\session-start-harness-marker.sh, and the main session's session cue
-# hooks\session-start-cue.sh, and the OpenKnowledge guard
-# hooks\guard-openknowledge.sh, and the Operator's here.now kit
-# tools\herenow.sh and its gate hooks\guard-herenow.sh, and the cross-shell
-# nudge hooks\nudge-cross-shell.sh, and the main-session rules
-# LEAD.md, and the mod-presence check
-# hooks\session-start-mod-check.sh, and the refocus hook hooks\refocus.sh,
-# and the delete guard hooks\guard-delete.sh, and the grant-write guard
-# hooks\guard-grant-writes.sh;
-# + the 8
-# curated obsidian skill files: three SKILL.md plus five references; + the 10
-# promoted formal-library files: five SKILL.md (cross-shell-command,
-# decision-proposal, felt-intent-extraction, ubiquitous-language,
-# mermaid-multiview; the sixth, skill-frontmatter-discipline; the prune below
-# removes it from the host) plus felt-intent's
-# one reference
-# (ontological-audit.md) and mermaid's four references (REFERENCE,
-# QUALITY_CHECKLIST, and two flattened templates); + 3 native skills
-# (operational-lane-discipline, health-check, wrap); + 1 curated skill
-# (writing-and-talking-style: one SKILL.md plus references\LICENSE.md, its MIT
-# notice).)
+# (34 core: 5 agent cards + 15 hooks including nudge-present-truth.sh and
+# inject-step-rules.sh + 2 tools + 4 launch files + .mcp.json, HARNESS.md,
+# LEAD.md + 5 native protocol runbooks; + 8 curated obsidian skill files:
+# three SKILL.md plus five references; + 11 promoted formal-library files:
+# five SKILL.md plus decision-proposal's situation-file.md, felt-intent's
+# ontological-audit.md, and mermaid's four references; + 3 native operational
+# skills: operational-lane-discipline, health-check, wrap; + 2 files for
+# writing-and-talking-style: SKILL.md plus references\LICENSE.md.)
 $same = @(
     'agents\scout.md', 'agents\builder.md', 'agents\examiner.md', 'agents\archivist.md', 'agents\operator.md',
     'hooks\session-end-litter-flag.sh', 'hooks\guard-archivist-paths.sh',
-    'hooks\guard-push-gate.sh', 'hooks\guard-scout-bash.sh', 'hooks\guard-live-reads.sh', 'hooks\guard-openknowledge.sh',
-    'hooks\guard-herenow.sh', 'hooks\nudge-cross-shell.sh',
+    'hooks\guard-push-gate.sh', 'hooks\guard-scout-bash.sh', 'hooks\guard-live-reads.sh',
+    'hooks\guard-herenow.sh', 'hooks\nudge-cross-shell.sh', 'hooks\nudge-present-truth.sh', 'hooks\inject-step-rules.sh',
     'hooks\session-start-harness-marker.sh', 'hooks\session-start-cue.sh',
     'hooks\session-start-mod-check.sh', 'hooks\refocus.sh', 'hooks\guard-delete.sh',
     'hooks\guard-grant-writes.sh',
     'tools\scout-fetch.sh', 'tools\herenow.sh',
     'launch\start-ensemble.ps1', 'launch\wire-mcp.ps1', 'launch\cos.ps1',
+    'launch\signed-in-browser-init.cjs',
     '.mcp.json', 'HARNESS.md', 'LEAD.md',
     'skills\onboard\SKILL.md', 'skills\pass-discipline\SKILL.md', 'skills\unit-close\SKILL.md',
     'skills\occurrence\SKILL.md', 'skills\designate\SKILL.md',
@@ -486,6 +450,7 @@ $same = @(
     'skills\writing-and-talking-style\references\LICENSE.md',
     'skills\cross-shell-command-discipline\SKILL.md',
     'skills\decision-proposal-discipline\SKILL.md',
+    'skills\decision-proposal-discipline\references\situation-file.md',
     'skills\felt-intent-extraction\SKILL.md',
     'skills\felt-intent-extraction\references\ontological-audit.md',
     'skills\ubiquitous-language-stewardship\SKILL.md',
@@ -620,21 +585,6 @@ $browserLine = Get-BrowserLine
 # mechanism, as here.now's did. Invoke-RequirementProbe holds every probe to the browser
 # block's rules: errors only change the line, and the probe's exit code never
 # becomes the deploy's.
-#
-# The enumerated OpenKnowledge version is read from this script's sibling
-# launch\wire-mcp.ps1 (its OK_ENUMERATED= line), the one place the Windows side
-# keeps it. The ok command is probed as ok.cmd: in PowerShell a bare 'ok'
-# resolves to ok.ps1 first, which an execution policy can block, and the wired
-# launcher runs ok.cmd too.
-$okEnumerated = $null
-$wireScript = Join-Path $src 'launch\wire-mcp.ps1'
-if (Test-Path $wireScript) {
-    $m = Select-String -LiteralPath $wireScript -Pattern "^\s*\`$?OK_ENUMERATED='([^']+)'" | Select-Object -First 1
-    if ($m) { $okEnumerated = $m.Matches[0].Groups[1].Value }
-}
-if (-not $okEnumerated) {
-    Write-Warning "launch\wire-mcp.ps1 carries no OK_ENUMERATED= line - the openknowledge inventory line cannot compare this host's ok with the version its tools were enumerated at. Restore the line (see wire-mcp.ps1's header)."
-}
 
 function Invoke-RequirementProbe([string]$name, [scriptblock]$probe) {
     $eap = $ErrorActionPreference
@@ -649,40 +599,9 @@ function Invoke-RequirementProbe([string]$name, [scriptblock]$probe) {
     }
 }
 
-# major.minor.patch from a version string; a leading v and any prerelease or
-# build suffix are dropped (0.78.0-beta.6 reads as 0.78.0).
-function Get-VersionTriple([string]$s) {
-    if ($s -match '^\s*v?(\d+)\.(\d+)\.(\d+)') { return [version]("{0}.{1}.{2}" -f $Matches[1], $Matches[2], $Matches[3]) }
-    return $null
-}
-
-function Get-OpenKnowledgeLine {
-    $okCmd = @(Get-Command ok.cmd -CommandType Application -ErrorAction SilentlyContinue)
-    if ($okCmd.Count -eq 0) {
-        return 'openknowledge (NOT FOUND - install the OpenKnowledge app, or npm i -g @inkeep/open-knowledge on Node 24 or later; the members report the gap)'
-    }
-    $okPath = $okCmd[0].Source
-    $first = [string](@(& $okPath --version 2>$null) | Select-Object -First 1)
-    $first = $first.Trim()
-    $have = Get-VersionTriple $first
-    if ($null -eq $have) {
-        return "openknowledge (ok at $okPath gave no readable version ('$first') - NOT COMPARED with the enumerated version)"
-    }
-    if (-not $okEnumerated) {
-        return "openknowledge (ok $first at $okPath; NOT COMPARED - launch\wire-mcp.ps1 carries no OK_ENUMERATED line)"
-    }
-    $want = Get-VersionTriple $okEnumerated
-    if ($null -eq $want) {
-        return "openknowledge (ok $first at $okPath; NOT COMPARED - OK_ENUMERATED '$okEnumerated' is not a version)"
-    }
-    if ($have -eq $want) { return "openknowledge (ok $first at $okPath; enumerated at $okEnumerated)" }
-    if ($have -gt $want) { return "openknowledge (ok $first at $okPath; NEWER than the enumerated $okEnumerated - the guard asks on any tool or field it does not know, but denies a top-level-only field such as summary or cwd found nested, and a key of Claude Code's native file tools such as file_path, until the tool list is re-enumerated)" }
-    return "openknowledge (ok $first at $okPath; OLDER than the enumerated $okEnumerated - a tool the cards name may be absent; the member says so)"
-}
-
 function Get-GitLine {
     $g = @(Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue)
-    if ($g.Count -eq 0) { return 'git (NOT FOUND - OpenKnowledge needs it for its timeline)' }
+    if ($g.Count -eq 0) { return 'git (NOT FOUND)' }
     $first = [string](@(& $g[0].Source --version 2>$null) | Select-Object -First 1)
     if ($first -match '^git version (\S+)') { return "git ($($Matches[1]))" }
     return "git (NOT CHECKED - git --version gave '$($first.Trim())')"
@@ -690,42 +609,10 @@ function Get-GitLine {
 
 function Get-NodeLine {
     $n = @(Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue)
-    if ($n.Count -eq 0) { return 'node (NOT FOUND - needed only for the npx fallback of the wiring)' }
+    if ($n.Count -eq 0) { return 'node (NOT FOUND - needed for npx MCP servers such as playwright)' }
     $first = ([string](@(& $n[0].Source --version 2>$null) | Select-Object -First 1)).Trim()
-    $v = Get-VersionTriple $first
-    if ($null -eq $v) { return "node (NOT CHECKED - node --version gave '$first')" }
-    if ($v.Major -ge 24) { return "node ($first)" }
-    return "node ($first - older than the 24 OpenKnowledge's npm package needs; only the npx fallback of the wiring is affected)"
-}
-
-# The wiring line READS the home's .claude.json and never writes it. PS 5.1's
-# ConvertFrom-Json refuses keys that differ only in case, which a harness-written
-# .claude.json can carry; then the same two facts are read from the text instead,
-# and the line says so.
-function Get-OpenKnowledgeWiringLine {
-    $cfgPath = Join-Path $target '.claude.json'
-    if (-not (Test-Path $cfgPath)) {
-        return 'openknowledge wiring (NOT WIRED - this home has no .claude.json yet; run launch\wire-mcp.ps1 after this deploy)'
-    }
-    $raw = [IO.File]::ReadAllText($cfgPath)
-    $how = ''
-    try {
-        $cfg = $raw | ConvertFrom-Json
-        $entry = $null
-        if ($cfg.mcpServers) { $entry = $cfg.mcpServers.PSObject.Properties['open-knowledge'] }
-        $registered = ($null -ne $entry)
-        $argsText = ''
-        if ($registered) { $argsText = ($entry.Value.args -join ' ') }
-    } catch {
-        $how = ', text check'
-        $registered = ($raw -match '"open-knowledge"\s*:')
-        $argsText = $raw
-    }
-    if (-not $registered) { return "openknowledge wiring (NOT WIRED$how - run launch\wire-mcp.ps1 after this deploy)" }
-    if (-not $okEnumerated) { return "openknowledge wiring (registered at user scope$how; NOT COMPARED - launch\wire-mcp.ps1 carries no OK_ENUMERATED line)" }
-    $want = "@inkeep/open-knowledge@$okEnumerated"
-    if ($argsText.Contains($want)) { return "openknowledge wiring (registered at user scope$how, its npx fallback at the enumerated $want)" }
-    return "openknowledge wiring (registered$how, but its npx fallback does not run the enumerated $want - run launch\wire-mcp.ps1 to re-wire)"
+    if ($first) { return "node ($first)" }
+    return 'node (NOT CHECKED - node --version returned empty)'
 }
 
 # here.now: the DEPLOYED kit's own offline probe (tools\herenow.sh check),
@@ -783,8 +670,6 @@ function Get-HereNowLine {
 }
 
 $hostRequirementLines = @(
-    (Invoke-RequirementProbe 'openknowledge' ${function:Get-OpenKnowledgeLine}),
-    (Invoke-RequirementProbe 'openknowledge wiring' ${function:Get-OpenKnowledgeWiringLine}),
     (Invoke-RequirementProbe 'git' ${function:Get-GitLine}),
     (Invoke-RequirementProbe 'node' ${function:Get-NodeLine}),
     (Invoke-RequirementProbe 'herenow' ${function:Get-HereNowLine})
@@ -821,6 +706,7 @@ $staged += Get-ChildItem (Join-Path $src 'skills') -Directory | ForEach-Object {
 $staged += Get-ChildItem (Join-Path $src 'hooks') -Filter *.sh | ForEach-Object { "hooks\" + $_.Name }
 $staged += Get-ChildItem (Join-Path $src 'tools') -Filter *.sh | ForEach-Object { "tools\" + $_.Name }
 $staged += Get-ChildItem (Join-Path $src 'launch') -Filter *.ps1 | ForEach-Object { "launch\" + $_.Name }
+$staged += 'launch\signed-in-browser-init.cjs'
 $staged | Sort-Object | ForEach-Object { Write-Host "  $_" }
 Write-Host ""
 Write-Host "Anything else inside the target (credentials, sessions, caches, file history, the plugin-marketplace catalog the harness fetches on its own) is the harness's runtime state; this script never touches it."
@@ -830,7 +716,7 @@ Write-Host "Start sessions from any directory with:"
 Write-Host '  & "$env:LOCALAPPDATA\ensemble-claude-code\launch\start-ensemble.ps1"'
 Write-Host "(or install the one-word cos dispatcher - see launch\cos.ps1's header - then: cos launch)."
 Write-Host ""
-Write-Host "Next step (one-time): launch it and run /login once. After that, P8 smoke can begin."
+Write-Host "Next step (one-time): launch it and run /login once."
 Write-Host ""
 Write-Host "IMPORTANT: restart any Ensemble session that is already open - config (settings, permission rules, MCP wiring) is read at session start, so a running session keeps its old instructions until you relaunch it."
 
