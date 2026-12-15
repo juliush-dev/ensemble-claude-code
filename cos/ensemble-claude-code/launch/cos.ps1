@@ -102,7 +102,7 @@ function cos {
             Write-Host "                          -> REPO      deploy-to-host.ps1   (needs `$env:OSCC_WORKBENCH)"
             Write-Host "  cos probe  [args]     read the startup-context anchor headlessly"
             Write-Host "                          -> REPO      probe-context.ps1    (needs `$env:OSCC_WORKBENCH)"
-            Write-Host "  cos wire-mcp [args]   wire the MCP servers (playwright; -Heptabase, -SignedInBrowser add theirs) into the deployed home"
+            Write-Host "  cos wire-mcp [args]   wire the MCP servers (playwright; -SignedInBrowser adds the attached Chrome) into the deployed home"
             Write-Host "                          -> DEPLOYED  launch\wire-mcp.ps1"
             Write-Host "  cos help              this list"
             Write-Host ""

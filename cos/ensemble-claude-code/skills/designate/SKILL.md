@@ -47,6 +47,13 @@ Wrapping is its own moment of the shape, with its own runbook, `wrap`. That runb
 
 Every designation is filed twice, like a birth certificate: the **founding surface of the unit's own notebook** (self-description) and a **registry line in the parent unit's notebook** (discoverability from above — kept to one concise present-status line, rewritten in place as state changes, with pass chronology left to the unit's own notebook and git). For charters the registry line is the more load-bearing of the two — a tending's failure mode is invisibility.
 
-## The floor
+## The floor (instantiation discipline)
 
-Not every request is a work unit. Plain conversation, a quick answer, a one-off mechanical fix — none of these needs ceremony. When work is small but might deserve designation, offer it as the offer after an exchange in `rules/20-capture.md` says, and let the human decide; never force the instruments onto talk.
+The five unit kinds classify how you think about work; they do **not** require folders and contracts for every task:
+
+- **No unit folder or contract on disk:** plain conversation, quick answers, single-pass local fixes, one-paragraph rule edits, and quick probes. Execute cleanly and let the commit message or existing unit carry it.
+- **Contract-direct (one contract file, no `routes/` or `iterations/`):** bounded multi-step pursuits with one straightforward path.
+- **Full `routes/` + `iterations/`:** only when a pursuit spans multiple sessions, has branching approaches worth preserving as dead-end evidence, or genuinely needs explicit multi-pass handoffs.
+- **Close promptly:** once a pursuit's acceptance is met, discharge and freeze it rather than leaving finished rows lingering as `live` in `Registry.md`.
+
+When small work might deserve designation, offer it per `rules/20-capture.md` and let the human decide; never force instruments onto routine talk or micro-changes.
